@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bogan Bets - Syndicate Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0a0a1a;
+    color: #e0e0e0;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .header {
+    text-align: center;
+    padding: 30px 0 20px;
+  }
+  .header h1 {
+    font-size: 2.5em;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 5px;
+  }
+  .header p { color: #888; font-size: 1.1em; }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin: 25px 0;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .stat-card {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 1px solid #2a2a4a;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .stat-card .label { color: #888; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-card .value { font-size: 2em; font-weight: 700; margin-top: 8px; }
+  .stat-card .value.profit { color: #00e676; }
+  .stat-card .value.fire { color: #ff9800; }
+  .stat-card .value.gold { color: #ffd700; }
+  .stat-card .value.blue { color: #42a5f5; }
+  .charts-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    max-width: 1200px;
+    margin: 25px auto;
+  }
+  .chart-box {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 1px solid #2a2a4a;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .chart-box.full { grid-column: 1 / -1; }
+  .chart-box h3 { color: #ffd700; margin-bottom: 15px; font-size: 1.1em; }
+  .table-container {
+    max-width: 1200px;
+    margin: 25px auto;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 1px solid #2a2a4a;
+    border-radius: 12px;
+    padding: 20px;
+    overflow-x: auto;
+  }
+  .table-container h3 { color: #ffd700; margin-bottom: 15px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #0d1b2a; color: #ffd700; padding: 12px 15px; text-align: left; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; }
+  td { padding: 10px 15px; border-bottom: 1px solid #1a2a3a; }
+  tr:hover td { background: rgba(255,215,0,0.05); }
+  .win { color: #00e676; font-weight: 700; }
+  .loss { color: #ff5252; font-weight: 700; }
+  .streak-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #ff6d00, #ff9100);
+    color: #000;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.85em;
+  }
+  .footer { text-align: center; padding: 30px 0 10px; color: #444; font-size: 0.85em; }
+  @media (max-width: 768px) {
+    .charts-container { grid-template-columns: 1fr; }
+    .header h1 { font-size: 1.8em; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💰 BOGAN BETS</h1>
+  <p>Syndicate Performance Dashboard</p>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="label">Net Profit</div>
+    <div class="value profit">+$2,457.94</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Total Bets</div>
+    <div class="value blue">8</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Win Rate</div>
+    <div class="value gold">100%</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Current Streak</div>
+    <div class="value fire">🔥 W8</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Avg Profit/Bet</div>
+    <div class="value profit">+$307.24</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Best Day</div>
+    <div class="value gold">+$649.42</div>
+  </div>
+</div>
+
+<div class="charts-container">
+  <div class="chart-box full">
+    <h3>📈 Cumulative Profit</h3>
+    <canvas id="profitChart"></canvas>
+  </div>
+  <div class="chart-box">
+    <h3>🏏 Profit by Sport</h3>
+    <canvas id="sportChart"></canvas>
+  </div>
+  <div class="chart-box">
+    <h3>📅 Daily Profit</h3>
+    <canvas id="dailyChart"></canvas>
+  </div>
+</div>
+
+<div class="table-container">
+  <h3>📋 All Bets</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Date</th>
+        <th>Sport</th>
+        <th>Event</th>
+        <th>Result</th>
+        <th>Net Profit</th>
+        <th>Cumulative</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td><td>27 Mar</td><td>PSL</td><td>Lahore Qalandars vs Hyderabad Kingsmen</td>
+        <td><span class="win">✅ WIN</span></td><td class="win">+$234.73</td><td>$234.73</td>
+      </tr>
+      <tr>
+        <td>2</td><td>28 Mar</td><td>PSL</td><td>Quetta Gladiators vs Karachi Kings</td>
+        <td><span class="win">✅ WIN</span></td><td class="win">+$249.29</td><td>$484.02</td>
+      </tr>
+      <tr>
+        <td>3</td><td>29 Mar</td><td>PSL</td><td>Quetta Gladiators vs Hyderabad Kingsmen</td>
+        <td><span class="win">✅ WIN</span></td><td class="win">+$588.28</td><td>$1,072.30</td>
+      </tr>
+      <tr>
+        <td>4</td><td>1 Apr</td><td>IPL</td><td>Punjab Kings vs Gujarat Titans</td>
+        <td><span class="win">✅ WIN</span></td><td class="win">+$236.67</td><td>$1,308.97</td>
+      </tr>
+      <tr>
+        <td>5</td><td>2 Apr</td><td>PSL</td><td>Islamabad United vs Quetta Gladiators</td>
+        <td><span class="win">✅ WIN</span></td><td class="win">+$499.55</td><td>$1,808.52</td>
+      </tr>
+      <tr>
+        <td>6</td><td>4 Apr</td><td>IPL</td><td>Chennai Super Kings vs Punjab Kings</td>
+        <td><span class="win">✅ WIN</span></td><td class="win">+$271.60</td><td>$2,080.12</td>
+      </tr>
+      <tr>
+        <td>7</td><td>4 Apr</td><td>PSL</td><td>Lahore Qalandars vs Multan Sultans</td>
+        <td><span class="win">✅ WIN</span></td><td class="win">+$126.10</td><td>$2,206.22</td>
+      </tr>
+      <tr>
+        <td>8</td><td>4 Apr</td><td>IPL</td><td>Mumbai Indians vs Delhi Capitals</td>
+        <td><span class="win">✅ WIN</span></td><td class="win">+$251.72</td><td>$2,457.94</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="stats-grid" style="max-width:600px;">
+  <div class="stat-card">
+    <div class="label">Biggest Win</div>
+    <div class="value profit">+$588.28</div>
+    <div class="label" style="margin-top:5px;">QG vs HK (29 Mar)</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Smallest Win</div>
+    <div class="value blue">+$126.10</div>
+    <div class="label" style="margin-top:5px;">LQ vs MS (4 Apr)</div>
+  </div>
+</div>
+
+<div class="footer">
+  <p>🎲 Billy x Bogan | Updated: 5 April 2026 | Powered by OpenClaw</p>
+</div>
+
+<script>
+const profitData = [0, 234.73, 484.02, 1072.30, 1308.97, 1808.52, 2080.12, 2206.22, 2457.94];
+const profitLabels = ['Start', '27 Mar', '28 Mar', '29 Mar', '1 Apr', '2 Apr', '4 Apr (1)', '4 Apr (2)', '4 Apr (3)'];
+
+new Chart(document.getElementById('profitChart'), {
+  type: 'line',
+  data: {
+    labels: profitLabels,
+    datasets: [{
+      label: 'Cumulative Profit ($)',
+      data: profitData,
+      borderColor: '#ffd700',
+      backgroundColor: 'rgba(255,215,0,0.1)',
+      fill: true,
+      tension: 0.3,
+      pointBackgroundColor: '#ffd700',
+      pointRadius: 6,
+      pointHoverRadius: 8,
+      borderWidth: 3
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color: '#e0e0e0' } },
+      tooltip: {
+        callbacks: {
+          label: function(ctx) { return '+$' + ctx.parsed.y.toFixed(2); }
+        }
+      }
+    },
+    scales: {
+      x: { ticks: { color: '#888' }, grid: { color: '#1a2a3a' } },
+      y: {
+        ticks: {
+          color: '#888',
+          callback: function(val) { return '$' + val; }
+        },
+        grid: { color: '#1a2a3a' }
+      }
+    }
+  }
+});
+
+new Chart(document.getElementById('sportChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['PSL', 'IPL'],
+    datasets: [{
+      data: [1697.95, 759.99],
+      backgroundColor: ['#00e676', '#ffd700'],
+      borderColor: '#0a0a1a',
+      borderWidth: 3
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color: '#e0e0e0' } },
+      tooltip: {
+        callbacks: {
+          label: function(ctx) {
+            return ctx.label + ': +$' + ctx.parsed.toFixed(2);
+          }
+        }
+      }
+    }
+  }
+});
+
+const dailyProfits = [234.73, 249.29, 588.28, 236.67, 499.55, 649.42];
+const dailyLabels = ['27 Mar', '28 Mar', '29 Mar', '1 Apr', '2 Apr', '4 Apr'];
+
+new Chart(document.getElementById('dailyChart'), {
+  type: 'bar',
+  data: {
+    labels: dailyLabels,
+    datasets: [{
+      label: 'Daily Profit ($)',
+      data: dailyProfits,
+      backgroundColor: dailyProfits.map(v => v >= 0 ? 'rgba(0,230,118,0.8)' : 'rgba(255,82,82,0.8)'),
+      borderColor: dailyProfits.map(v => v >= 0 ? '#00e676' : '#ff5252'),
+      borderWidth: 2,
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color: '#e0e0e0' } },
+      tooltip: {
+        callbacks: {
+          label: function(ctx) { return '+$' + ctx.parsed.y.toFixed(2); }
+        }
+      }
+    },
+    scales: {
+      x: { ticks: { color: '#888' }, grid: { color: '#1a2a3a' } },
+      y: {
+        ticks: {
+          color: '#888',
+          callback: function(val) { return '$' + val; }
+        },
+        grid: { color: '#1a2a3a' }
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
